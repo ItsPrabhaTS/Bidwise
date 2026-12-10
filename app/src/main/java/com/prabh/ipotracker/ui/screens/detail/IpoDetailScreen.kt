@@ -296,9 +296,9 @@ private fun AllotmentCard(
                 subtitle = registrar ?: "Registrar not published yet",
             )
             Text(
-                text = "Check every PAN you applied with in one go. KFin, Bigshare and Maashitla " +
-                    "are checked directly. For MUFG Intime, Cameo, Skyline, Purva and MAS the app " +
-                    "fills in the registrar's own page for you; only Cameo asks you to type a CAPTCHA.",
+                text = "Check every PAN you applied with in one go. Allotment is read straight from " +
+                    "the registrar for KFin, Bigshare, Maashitla, MUFG Intime, Skyline, Purva and MAS. " +
+                    "Cameo asks you to type a CAPTCHA for each PAN.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

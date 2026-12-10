@@ -80,6 +80,11 @@ script per registrar (`ui/screens/allotment/RegistrarPageScripts.kt`) picks the 
 the page's list by name, fills in the PAN, and reports the result area back to the app,
 which reads it in `RegistrarPageMappers.kt`.
 
+Where no CAPTCHA has to be typed, the WebView is invisible and the PANs are checked one after
+another, with progress on each row like a direct check. A PAN whose page needs the user (or
+whose answer can't be read) is marked with an "Open page" button instead, and the run moves
+on. Cameo's page is shown full screen, because its CAPTCHA has to be typed.
+
 | Registrar | Page | CAPTCHA |
 |---|---|---|
 | MUFG Intime | `in.mpms.mufg.com/Initial_Offer/public-issues.html` | Shown but not checked; submitted by the app |

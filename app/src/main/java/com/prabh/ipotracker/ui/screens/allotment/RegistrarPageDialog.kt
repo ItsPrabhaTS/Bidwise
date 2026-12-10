@@ -11,6 +11,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -116,6 +117,30 @@ fun RegistrarPageDialog(
     }
 }
 
+/** The registrar's page for a background run: loaded out of sight, one PAN at a time. */
+@Composable
+fun BackgroundRegistrarPage(
+    session: PageSession,
+    onEvent: (pan: String, type: String, payload: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pan = session.current.pan
+    Box(modifier) {
+        key(pan) {
+            val script = remember(pan) {
+                RegistrarPageScripts.forRegistrar(session.registrar, session.companyName, pan)
+            }
+            RegistrarWebView(
+                url = session.page.url,
+                script = script,
+                onEvent = { type, payload -> onEvent(pan, type, payload) },
+                hidden = true,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
 @Composable
 private fun StatusStrip(session: PageSession) {
     val scheme = MaterialTheme.colorScheme
@@ -190,13 +215,14 @@ private class PageBridge(private val post: (String, String) -> Unit) {
     fun report(type: String, payload: String) = post(type, payload)
 }
 
-@SuppressLint("SetJavaScriptEnabled")
+@SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 @Composable
 private fun RegistrarWebView(
     url: String,
     script: String?,
     onEvent: (type: String, payload: String) -> Unit,
     modifier: Modifier = Modifier,
+    hidden: Boolean = false,
 ) {
     val currentOnEvent by rememberUpdatedState(onEvent)
     AndroidView(
@@ -208,6 +234,14 @@ private fun RegistrarWebView(
                 // PANs typed into the registrar's form must not end up in an autofill service.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+                }
+                if (hidden) {
+                    // Out of sight: no touches, keyboard, focus or screen reader.
+                    alpha = 0f
+                    isFocusable = false
+                    isFocusableInTouchMode = false
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                    setOnTouchListener { _, _ -> true }
                 }
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true

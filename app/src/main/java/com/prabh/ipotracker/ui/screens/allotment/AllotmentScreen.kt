@@ -58,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -127,6 +128,18 @@ fun AllotmentScreen(
         )
 
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            // A background run: the registrar's page loads at full size so it lays out as in a
+            // browser, but invisible and underneath the list, which takes every touch.
+            state.pageSession?.takeIf { !it.visible }?.let { page ->
+                BackgroundRegistrarPage(
+                    session = page,
+                    onEvent = viewModel::onPageEvent,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .alpha(0f),
+                )
+            }
+
             LazyColumn(
                 modifier = Modifier
                     .widthIn(max = Sizes.maxContentWidth)
@@ -192,7 +205,9 @@ fun AllotmentScreen(
                 // Rows show a status when the app can check the issue; otherwise they are there to
                 // be copied into the registrar's page.
                 val tracked = state.tracksPans
-                val onPage = state.inAppLookup != null
+                // Opening a registrar's page for one PAN waits until a background run has finished.
+                val canOpenPage = state.inAppLookup != null && state.pageSession == null
+                val captchaPage = state.inAppLookup?.page?.needsCaptcha == true
                 items(state.pans, key = { it.pan }) { saved ->
                     PanRow(
                         saved = saved,
@@ -202,7 +217,10 @@ fun AllotmentScreen(
                         registrarName = state.automaticIssue?.registrar?.displayName
                             ?: state.inAppLookup?.registrar?.displayName,
                         onRetry = { viewModel.retry(saved.pan) },
-                        onCheck = if (onPage) { { viewModel.checkOnPage(saved.pan) } } else null,
+                        // Unchecked rows get a "Check" button only where the user types a CAPTCHA;
+                        // elsewhere every PAN is checked automatically.
+                        onCheck = if (canOpenPage) { { viewModel.checkOnPage(saved.pan) } } else null,
+                        offerCheck = captchaPage,
                         onCopy = { copyPan(saved.pan) },
                         onRename = { editing = PanEditorTarget.Rename(saved) },
                         onRemove = { removing = saved },
@@ -223,7 +241,7 @@ fun AllotmentScreen(
         }
     }
 
-    state.pageSession?.let { page ->
+    state.pageSession?.takeIf { it.visible }?.let { page ->
         RegistrarPageDialog(
             session = page,
             onEvent = viewModel::onPageEvent,
@@ -382,17 +400,29 @@ private fun LookupCard(
                 ipo = ipo,
                 state = state,
                 registrarName = resolved.issue.registrar.displayName,
-                listedAs = resolved.issue.name,
+                subtitle = "Listed as ${resolved.issue.name}",
                 onCheckAgain = onCheckAgain,
             )
 
-            is AllotmentLookup.InApp -> PageCheckCard(
-                ipo = ipo,
-                state = state,
-                lookup = resolved,
-                onStart = onStartPageChecks,
-                onOpenPortal = onOpenPortal,
-            )
+            is AllotmentLookup.InApp -> if (resolved.page.needsCaptcha) {
+                PageCheckCard(
+                    ipo = ipo,
+                    state = state,
+                    lookup = resolved,
+                    onStart = onStartPageChecks,
+                    onOpenPortal = onOpenPortal,
+                )
+            } else {
+                // Checked on the registrar's page out of sight; it reads like a direct check.
+                SummaryCard(
+                    ipo = ipo,
+                    state = state,
+                    registrarName = resolved.registrar.displayName,
+                    subtitle = state.listedAs?.let { "Listed as $it" }
+                        ?: "Checked on ${resolved.registrar.displayName}'s page",
+                    onCheckAgain = onCheckAgain,
+                )
+            }
 
             is AllotmentLookup.NotYetPublished -> NoticeCard(
                 title = if (allotmentLongPast(ipo)) "No longer listed" else "Allotment not out yet",
@@ -445,7 +475,7 @@ private fun SummaryCard(
     ipo: Ipo,
     state: AllotmentUiState,
     registrarName: String,
-    listedAs: String,
+    subtitle: String,
     onCheckAgain: () -> Unit,
 ) {
     SurfaceCard(Modifier.fillMaxWidth()) {
@@ -453,7 +483,7 @@ private fun SummaryCard(
             SectionHeader(
                 title = registrarName,
                 // Shown so a wrong name match is visible rather than silently trusted.
-                subtitle = "Listed as $listedAs",
+                subtitle = subtitle,
                 trailing = {
                     TextButton(onClick = onCheckAgain, enabled = !state.isChecking) {
                         Icon(
@@ -621,6 +651,7 @@ private fun PanRow(
     registrarName: String?,
     onRetry: () -> Unit,
     onCheck: (() -> Unit)?,
+    offerCheck: Boolean,
     onCopy: () -> Unit,
     onRename: () -> Unit,
     onRemove: () -> Unit,
@@ -664,7 +695,7 @@ private fun PanRow(
                 }
             }
 
-            CheckStatus(check = check, onRetry = onRetry, onCheck = onCheck)
+            CheckStatus(check = check, onRetry = onRetry, onCheck = onCheck, offerCheck = offerCheck)
 
             if (showCopyAction) {
                 IconButton(onClick = onCopy) {
@@ -710,12 +741,17 @@ private fun PanRow(
 
 /** Every status pairs its colour with an icon and words; colour alone is never the signal. */
 @Composable
-private fun CheckStatus(check: PanCheck?, onRetry: () -> Unit, onCheck: (() -> Unit)?) {
+private fun CheckStatus(
+    check: PanCheck?,
+    onRetry: () -> Unit,
+    onCheck: (() -> Unit)?,
+    offerCheck: Boolean,
+) {
     val semantic = AppTheme.semantic
     val scheme = MaterialTheme.colorScheme
 
-    // On a registrar page checked in the app, an unchecked PAN can be checked on its own.
-    if (check == null && onCheck != null) {
+    // Where the user types a CAPTCHA, an unchecked PAN can be checked on its own.
+    if (check == null && offerCheck && onCheck != null) {
         TextButton(onClick = onCheck) { Text("Check", style = MaterialTheme.typography.labelMedium) }
         return
     }
@@ -752,6 +788,20 @@ private fun CheckStatus(check: PanCheck?, onRetry: () -> Unit, onCheck: (() -> U
                 text = "Retry",
                 style = MaterialTheme.typography.labelMedium,
                 color = semantic.loss,
+                modifier = Modifier.padding(start = Spacing.xs),
+            )
+        }
+
+        // Opens the registrar's page for this PAN, once the rest have been checked.
+        is PanCheck.NeedsYou -> TextButton(onClick = onRetry, enabled = onCheck != null) {
+            Icon(
+                Icons.AutoMirrored.Rounded.OpenInNew,
+                contentDescription = null,
+                modifier = Modifier.size(Sizes.iconSm),
+            )
+            Text(
+                text = "Open page",
+                style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(start = Spacing.xs),
             )
         }
@@ -797,6 +847,8 @@ private fun detailOf(check: PanCheck?, lotSize: Int?, registrarName: String?): P
     return when (check) {
         is PanCheck.Failed ->
             check.error.registrarMessage(registrarName ?: "The registrar") to true
+
+        is PanCheck.NeedsYou -> check.reason to false
 
         is PanCheck.Done -> when (val result = check.result) {
             AllotmentResult.NoApplication ->

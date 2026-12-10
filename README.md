@@ -37,9 +37,11 @@ IPO data feeds), keeps everything in a local database and works offline from tha
   closed issue, and the app checks each PAN with the registrar: allotted, not allotted or no
   application.
   - KFin Technologies, Bigshare Services and Maashitla Securities are checked directly.
-  - MUFG Intime, Cameo, Skyline, Purva and MAS Services are checked on the registrar's own
-    page, opened inside the app, which picks the issue, fills in each PAN, submits and reads
-    the result. Cameo is the one that needs you to type a CAPTCHA.
+  - MUFG Intime, Skyline, Purva and MAS Services are checked on the registrar's own page,
+    loaded out of sight: the app picks the issue, fills in each PAN, submits and reads the
+    result, with progress shown on each PAN.
+  - Cameo needs a CAPTCHA typed for each PAN, so its page opens in the app with everything
+    else filled in.
 - **Calendar** of opening, closing, allotment and listing dates.
 - **Watchlist** with reminders for opening, last day, allotment and listing.
 - **Calculator** for lots, shares, amount needed and expected listing gain.

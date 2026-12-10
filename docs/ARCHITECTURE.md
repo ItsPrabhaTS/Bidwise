@@ -80,9 +80,11 @@ each saved PAN one at a time through a `RegistrarClient`:
 
 Registrars with a CAPTCHA or a form-only flow (MUFG Intime, Cameo, Skyline, Purva, MAS
 Services) resolve to `AllotmentLookup.InApp`. `AllotmentViewModel` then runs a page session:
-`RegistrarPageDialog` loads the registrar's page in a WebView, a per-registrar script fills it
-in and reports `ready`, `result`, `message` or `notListed` through a JavaScript bridge, and the
-result is recorded against the PAN before moving to the next one.
+the registrar's page loads in a WebView, a per-registrar script fills it in and reports
+`ready`, `result`, `message`, `needsInput` or `notListed` through a JavaScript bridge, and the
+result is recorded against the PAN before moving to the next one. Without a CAPTCHA the
+WebView is invisible (`BackgroundRegistrarPage`) and the rows show progress; Cameo's page is
+shown full screen (`RegistrarPageDialog`) so the user can type its CAPTCHA.
 
 Saved PANs live in their own DataStore file, excluded from backups. Allotment requests use a
 separate HTTP client with no response cache, results are never stored, and error messages
