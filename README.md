@@ -35,8 +35,11 @@ IPO data feeds), keeps everything in a local database and works offline from tha
   with a day-by-day table of the premium and its change.
 - **Allotment status.** Save the PANs you apply with (yours and your family's), pick a
   closed issue, and the app checks each PAN with the registrar: allotted, not allotted or no
-  application. Works directly with KFin Technologies, Bigshare Services and Maashitla
-  Securities. For other registrars it opens their status page with your PANs ready to copy.
+  application.
+  - KFin Technologies, Bigshare Services and Maashitla Securities are checked directly.
+  - MUFG Intime, Cameo, Skyline, Purva and MAS Services are checked on the registrar's own
+    page, opened inside the app with the issue and PAN filled in. MUFG and Cameo show a
+    CAPTCHA, which you type; the app reads the result and moves to the next PAN.
 - **Calendar** of opening, closing, allotment and listing dates.
 - **Watchlist** with reminders for opening, last day, allotment and listing.
 - **Calculator** for lots, shares, amount needed and expected listing gain.
@@ -51,7 +54,7 @@ IPO data feeds), keeps everything in a local database and works offline from tha
 | [FinAPI](https://finapi.upvaly.com) | BSE SME issues, published allotment and refund dates, lot sizes |
 | [IPO Guru](https://www.ipoguru.in/) | GMP for all open and upcoming issues (free API key) |
 | [gmptoday.in](https://gmptoday.in) | GMP fallback when no IPO Guru key is set (top few issues only) |
-| KFin, Bigshare, Maashitla status pages | Allotment status by PAN |
+| Registrar status pages | Allotment status by PAN (8 registrars) |
 | Google News RSS | Company news |
 
 More on each source, and the quirks the app handles, in
@@ -128,8 +131,10 @@ app/src/main/java/com/prabh/ipotracker/
 
 - NSE's endpoints and the registrars' status pages are public but undocumented, so a
   redesign on their side can break parsing until the app is updated.
-- MUFG Intime and Cameo protect their status pages with a CAPTCHA, so allotment for their
-  issues has to be checked on their site.
+- MUFG Intime and Cameo protect their status pages with a CAPTCHA. The app fills in
+  everything else, but you type the CAPTCHA for each PAN. The app never tries to solve it.
+- Integrated Registry has no public allotment page at the moment, so its issues link to
+  the registrar's site.
 - The IPO Guru free plan is for non-commercial use.
 - Expected dates (allotment, refund, listing) skip weekends but not exchange holidays, so
   they are labelled as expected until the real date is published.

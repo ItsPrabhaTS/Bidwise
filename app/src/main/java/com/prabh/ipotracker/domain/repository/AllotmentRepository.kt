@@ -14,4 +14,10 @@ interface AllotmentRepository {
 
     /** Looks up one PAN. */
     suspend fun check(issue: RegistrarIssue, pan: String): Outcome<AllotmentResult>
+
+    /**
+     * Reads the result off a registrar page opened in-app, from the snapshot its page script sends.
+     * Null when the page can't be read with confidence; the user then reads it on screen.
+     */
+    fun readPage(snapshotJson: String): AllotmentResult?
 }

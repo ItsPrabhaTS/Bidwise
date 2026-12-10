@@ -4,6 +4,7 @@ import com.prabh.ipotracker.core.AppConfig
 import com.prabh.ipotracker.core.result.AppError
 import com.prabh.ipotracker.core.result.Outcome
 import com.prabh.ipotracker.data.mapper.bestMatchFor
+import com.prabh.ipotracker.data.mapper.readRegistrarPage
 import com.prabh.ipotracker.data.remote.registrar.RegistrarClient
 import com.prabh.ipotracker.domain.model.AllotmentLookup
 import com.prabh.ipotracker.domain.model.AllotmentResult
@@ -26,7 +27,9 @@ class AllotmentRepositoryImpl(clients: List<RegistrarClient>) : AllotmentReposit
         val named = Registrar.identify(ipo.registrarName)
 
         if (named != null) {
-            val client = clients[named] ?: return Outcome.success(AllotmentLookup.PortalOnly(named))
+            val client = clients[named] ?: return Outcome.success(
+                named.inAppPage?.let { AllotmentLookup.InApp(named, it) } ?: AllotmentLookup.PortalOnly(named),
+            )
             return issuesFor(client, forceRefresh).map { issues ->
                 issues.bestMatchFor(ipo.companyName)
                     ?.let { AllotmentLookup.Automatic(it) }
@@ -58,6 +61,8 @@ class AllotmentRepositoryImpl(clients: List<RegistrarClient>) : AllotmentReposit
         )
         return client.check(issue.id, pan)
     }
+
+    override fun readPage(snapshotJson: String): AllotmentResult? = readRegistrarPage(snapshotJson)
 
     private suspend fun issuesFor(
         client: RegistrarClient,

@@ -70,12 +70,30 @@ request the page itself sends.
 | Bigshare Services | Dropdown in the status page HTML | `POST Data.aspx/FetchIpodetails` |
 | Maashitla Securities | `GET api.maashitla.com/api/company-directory` | `GET .../check/{slug}?pan=` |
 
-MUFG Intime and Cameo use a CAPTCHA, Skyline and Purva need a session token, and MAS
-Services, Integrated and others are not supported yet. For these the app opens the
-registrar's status page and keeps the PANs one tap away.
-
 Lookups go one PAN at a time with a gap of at least 1.5 seconds per registrar, and retry once
 when the registrar asks to slow down.
+
+### Registrar pages opened in the app
+
+The other registrars are checked on their own status page, loaded in a WebView. A small
+script per registrar (`ui/screens/allotment/RegistrarPageScripts.kt`) picks the issue from
+the page's list by name, fills in the PAN, and reports the result area back to the app,
+which reads it in `RegistrarPageMappers.kt`.
+
+| Registrar | Page | CAPTCHA |
+|---|---|---|
+| MUFG Intime | `in.mpms.mufg.com/Initial_Offer/public-issues.html` | Yes, typed by the user |
+| Cameo | `ipostatus1.cameoindia.com` | Yes, typed by the user |
+| Skyline | `skylinerta.com/ipo.php`, then the PAN form | No, submitted by the app |
+| Purva | `purvashare.com/investor-service/ipo-query` | No, submitted by the app |
+| MAS Services | `masserv.com/opt.asp`, then the issue's PAN search | No, submitted by the app |
+
+The app never tries to solve a CAPTCHA. The page is excluded from Android autofill, so PANs
+typed into it are not saved by an autofill service, and the PAN only ever goes to the
+registrar. If a result can't be read, it stays on screen for the user.
+
+Integrated Registry currently has no public allotment page (`ipo.integratedregistry.in` is a
+staff login), so its issues link to the registrar's website.
 
 ## Google News RSS
 

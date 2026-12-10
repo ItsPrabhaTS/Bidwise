@@ -7,6 +7,8 @@ enum class Registrar(
     val displayName: String,
     val portalUrl: String,
     private val pattern: Regex,
+    /** Set when the app can fill in this registrar's page in-app and read the result. */
+    val inAppPage: InAppPage? = null,
 ) {
     KFIN(
         displayName = "KFin Technologies",
@@ -17,6 +19,7 @@ enum class Registrar(
         displayName = "MUFG Intime",
         portalUrl = "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
         pattern = Regex("(?i)link\\s*intime|mufg"),
+        inAppPage = InAppPage("https://in.mpms.mufg.com/Initial_Offer/public-issues.html", needsCaptcha = true),
     ),
     BIGSHARE(
         displayName = "Bigshare Services",
@@ -27,6 +30,7 @@ enum class Registrar(
         displayName = "Cameo Corporate Services",
         portalUrl = "https://ipo.cameoindia.com/",
         pattern = Regex("(?i)cameo"),
+        inAppPage = InAppPage("https://ipostatus1.cameoindia.com/", needsCaptcha = true),
     ),
     MAASHITLA(
         displayName = "Maashitla Securities",
@@ -37,15 +41,18 @@ enum class Registrar(
         displayName = "Skyline Financial Services",
         portalUrl = "https://www.skylinerta.com/ipo.php",
         pattern = Regex("(?i)skyline"),
+        inAppPage = InAppPage("https://www.skylinerta.com/ipo.php", needsCaptcha = false),
     ),
     PURVA(
         displayName = "Purva Sharegistry",
         portalUrl = "https://www.purvashare.com/investor-service/ipo-query",
         pattern = Regex("(?i)purva"),
+        inAppPage = InAppPage("https://www.purvashare.com/investor-service/ipo-query", needsCaptcha = false),
     ),
     INTEGRATED(
         displayName = "Integrated Registry",
-        portalUrl = "https://ipo.integratedregistry.in/",
+        // No public allotment page at the moment; ipo.integratedregistry.in is a staff login.
+        portalUrl = "https://www.integratedregistry.in/",
         pattern = Regex("(?i)integrated"),
     ),
     MAS_SERVICES(
@@ -54,6 +61,7 @@ enum class Registrar(
         portalUrl = "https://www.masserv.com/opt.asp",
         // Matches "Mas Services Limited" without matching "Maashitla".
         pattern = Regex("(?i)\\bmas\\s+serv"),
+        inAppPage = InAppPage("https://www.masserv.com/opt.asp", needsCaptcha = false),
     );
 
     companion object {
@@ -64,6 +72,13 @@ enum class Registrar(
         }
     }
 }
+
+/** A registrar status page the app opens in-app, fills in for each PAN and reads. */
+data class InAppPage(
+    val url: String,
+    /** The user has to type a CAPTCHA before the page answers. */
+    val needsCaptcha: Boolean,
+)
 
 /** Permanent Account Number rules. */
 object PanNumber {
@@ -110,9 +125,12 @@ sealed interface AllotmentLookup {
     data class NotYetPublished(val registrar: Registrar) : AllotmentLookup
 
     /**
-     * The registrar's page sits behind a CAPTCHA or session token, or the registrar is not known at
-     * all.
+     * The registrar's own page, opened in the app with the issue and each PAN filled in. The user
+     * types the CAPTCHA where there is one, and the app reads the result off the page.
      */
+    data class InApp(val registrar: Registrar, val page: InAppPage) : AllotmentLookup
+
+    /** No way to check from the app: the registrar is unsupported, or not known at all. */
     data class PortalOnly(val registrar: Registrar?) : AllotmentLookup
 }
 

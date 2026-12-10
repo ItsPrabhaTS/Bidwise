@@ -154,6 +154,7 @@ fun AllotmentScreen(
                             ipo = selected,
                             state = state,
                             onCheckAgain = viewModel::checkAgain,
+                            onStartPageChecks = viewModel::startPageChecks,
                             onOpenPortal = { uriHandler.openUri(it) },
                         )
                     }
@@ -188,17 +189,20 @@ fun AllotmentScreen(
                     }
                 }
 
-                // Rows only show a status when the issue can be checked automatically; otherwise
-                // they are there to be copied into the registrar's page.
-                val automatic = state.automaticIssue != null
+                // Rows show a status when the app can check the issue; otherwise they are there to
+                // be copied into the registrar's page.
+                val tracked = state.tracksPans
+                val onPage = state.inAppLookup != null
                 items(state.pans, key = { it.pan }) { saved ->
                     PanRow(
                         saved = saved,
-                        check = if (automatic) state.checks[saved.pan] else null,
-                        showCopyAction = selected != null && !automatic,
+                        check = if (tracked) state.checks[saved.pan] else null,
+                        showCopyAction = selected != null && !tracked,
                         lotSize = selected?.lotSize,
-                        registrarName = state.automaticIssue?.registrar?.displayName,
+                        registrarName = state.automaticIssue?.registrar?.displayName
+                            ?: state.inAppLookup?.registrar?.displayName,
                         onRetry = { viewModel.retry(saved.pan) },
+                        onCheck = if (onPage) { { viewModel.checkOnPage(saved.pan) } } else null,
                         onCopy = { copyPan(saved.pan) },
                         onRename = { editing = PanEditorTarget.Rename(saved) },
                         onRemove = { removing = saved },
@@ -217,6 +221,15 @@ fun AllotmentScreen(
                 }
             }
         }
+    }
+
+    state.pageSession?.let { page ->
+        RegistrarPageDialog(
+            session = page,
+            onEvent = viewModel::onPageEvent,
+            onNext = viewModel::nextPan,
+            onClose = viewModel::closePage,
+        )
     }
 
     editing?.let { target ->
@@ -325,6 +338,7 @@ private fun LookupCard(
     ipo: Ipo,
     state: AllotmentUiState,
     onCheckAgain: () -> Unit,
+    onStartPageChecks: () -> Unit,
     onOpenPortal: (String) -> Unit,
 ) {
     val registrarHint = Registrar.identify(ipo.registrarName)
@@ -370,6 +384,14 @@ private fun LookupCard(
                 registrarName = resolved.issue.registrar.displayName,
                 listedAs = resolved.issue.name,
                 onCheckAgain = onCheckAgain,
+            )
+
+            is AllotmentLookup.InApp -> PageCheckCard(
+                ipo = ipo,
+                state = state,
+                lookup = resolved,
+                onStart = onStartPageChecks,
+                onOpenPortal = onOpenPortal,
             )
 
             is AllotmentLookup.NotYetPublished -> NoticeCard(
@@ -455,26 +477,7 @@ private fun SummaryCard(
             }
 
             if (state.checkedCount > 0) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-                    MetricTile(
-                        label = "Allotted",
-                        value = "${state.allottedCount} of ${state.checkedCount}",
-                        valueColor = if (state.allottedCount > 0) AppTheme.semantic.gain
-                        else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    MetricTile(
-                        label = "Shares",
-                        value = Formatters.shares(state.sharesAllotted),
-                        modifier = Modifier.weight(1f),
-                    )
-                    val price = ipo.issuePrice ?: ipo.priceBand.upper
-                    MetricTile(
-                        label = "At issue price",
-                        value = price?.let { Formatters.rupees(it * state.sharesAllotted) } ?: "—",
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                ResultMetrics(ipo, state)
             } else if (total == 0) {
                 Text(
                     text = "Add a PAN below and it is checked straight away.",
@@ -483,6 +486,88 @@ private fun SummaryCard(
                 )
             }
         }
+    }
+}
+
+/** For registrars checked on their own page in the app, one PAN at a time. */
+@Composable
+private fun PageCheckCard(
+    ipo: Ipo,
+    state: AllotmentUiState,
+    lookup: AllotmentLookup.InApp,
+    onStart: () -> Unit,
+    onOpenPortal: (String) -> Unit,
+) {
+    val name = lookup.registrar.displayName
+    val pending = state.pans.count { state.checks[it.pan] !is PanCheck.Done }
+    SurfaceCard(Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(Spacing.lg),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            SectionHeader(title = name, subtitle = "Checked on $name's page, inside the app")
+            Text(
+                text = if (lookup.page.needsCaptcha) {
+                    "For each PAN the app opens $name's page with this issue and the PAN filled in. " +
+                        "You type the CAPTCHA and tap Submit, and the result is recorded below."
+                } else {
+                    "The app opens $name's page, fills in each PAN for you and records the result " +
+                        "below. Nothing to type."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (state.checkedCount > 0) ResultMetrics(ipo, state)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedButton(onClick = onStart, enabled = state.pans.isNotEmpty()) {
+                    Text(
+                        when {
+                            state.pans.isEmpty() -> "Add a PAN first"
+                            pending == 0 -> "Check all again"
+                            pending < state.pans.size -> "Check remaining $pending"
+                            else -> "Check all PANs"
+                        },
+                    )
+                }
+                TextButton(onClick = { onOpenPortal(lookup.registrar.portalUrl) }) {
+                    Text("Open site", maxLines = 1)
+                    Icon(
+                        Icons.AutoMirrored.Rounded.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(start = Spacing.xs)
+                            .size(Sizes.iconSm),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResultMetrics(ipo: Ipo, state: AllotmentUiState) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+        MetricTile(
+            label = "Allotted",
+            value = "${state.allottedCount} of ${state.checkedCount}",
+            valueColor = if (state.allottedCount > 0) AppTheme.semantic.gain
+            else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        MetricTile(
+            label = "Shares",
+            value = Formatters.shares(state.sharesAllotted),
+            modifier = Modifier.weight(1f),
+        )
+        val price = ipo.issuePrice ?: ipo.priceBand.upper
+        MetricTile(
+            label = "At issue price",
+            value = price?.let { Formatters.rupees(it * state.sharesAllotted) } ?: "—",
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -535,6 +620,7 @@ private fun PanRow(
     lotSize: Int?,
     registrarName: String?,
     onRetry: () -> Unit,
+    onCheck: (() -> Unit)?,
     onCopy: () -> Unit,
     onRename: () -> Unit,
     onRemove: () -> Unit,
@@ -578,7 +664,7 @@ private fun PanRow(
                 }
             }
 
-            CheckStatus(check = check, onRetry = onRetry)
+            CheckStatus(check = check, onRetry = onRetry, onCheck = onCheck)
 
             if (showCopyAction) {
                 IconButton(onClick = onCopy) {
@@ -624,9 +710,15 @@ private fun PanRow(
 
 /** Every status pairs its colour with an icon and words; colour alone is never the signal. */
 @Composable
-private fun CheckStatus(check: PanCheck?, onRetry: () -> Unit) {
+private fun CheckStatus(check: PanCheck?, onRetry: () -> Unit, onCheck: (() -> Unit)?) {
     val semantic = AppTheme.semantic
     val scheme = MaterialTheme.colorScheme
+
+    // On a registrar page checked in the app, an unchecked PAN can be checked on its own.
+    if (check == null && onCheck != null) {
+        TextButton(onClick = onCheck) { Text("Check", style = MaterialTheme.typography.labelMedium) }
+        return
+    }
 
     when (check) {
         null -> Unit
