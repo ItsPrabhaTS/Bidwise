@@ -79,12 +79,8 @@ of truth: screens read from the database, and network refreshes write into it. S
 Requirements: Android Studio with AGP 9.1 or newer, JDK 17+. The app targets Android 7.0
 (API 24) to Android 16 (API 36).
 
-```bash
-git clone https://github.com/<your-username>/IPOtracker.git
-```
-
-Open the folder in Android Studio and run the `app` configuration. No setup is needed for
-the app to work.
+Clone the repository, open the folder in Android Studio and run the `app` configuration. No
+setup is needed for the app to work.
 
 ### GMP for every issue (optional)
 

@@ -22,13 +22,18 @@ object Formatters {
     private const val LAKH = 100_000.0
     private const val CRORE = 10_000_000.0
 
-    /** `₹1,23,456` - exact, grouped, no decimals. */
+    /** `₹1,23,456`, or `₹28.5` when there are paise; `-₹5` for a negative amount. */
     fun rupees(value: Number?, withSymbol: Boolean = true): String {
         if (value == null) return "—"
-        val rounded = value.toDouble()
-        val body = inrGrouping.format(rounded.toLong())
-        return if (withSymbol) "₹$body" else body
+        val d = value.toDouble()
+        val sign = if (isZero(d) || d > 0) "" else "-"
+        return if (withSymbol) "$sign₹${amount(d)}" else "$sign${amount(d)}"
     }
+
+    /** A magnitude: whole rupees, with paise only when there are any (GMP is often `28.5`). */
+    private fun amount(value: Double): String = croreGrouping.format(abs(value))
+
+    private fun isZero(value: Double): Boolean = Math.round(value * 100) == 0L
 
     /** `₹127.50` - keeps paise, for price bands and per-share figures. */
     fun rupeesPrecise(value: Number?, decimals: Int = 2): String {
@@ -90,17 +95,20 @@ object Formatters {
     /** Signed rupee delta, used for GMP. */
     fun rupeesSigned(value: Number?): String {
         val d = value?.toDouble() ?: return "—"
-        val sign = if (d > 0) "+" else ""
-        return "$sign₹${inrGrouping.format(d.toLong())}"
+        return when {
+            isZero(d) -> "₹0"
+            d > 0 -> "+₹${amount(d)}"
+            else -> "-₹${amount(d)}"
+        }
     }
 
-    /** `▲ ₹20` / `▼ ₹5` / `₹0` - a move between two readings. */
+    /** `▲ ₹20` / `▼ ₹0.5` / `₹0` - a move between two readings. */
     fun rupeesChange(value: Number?): String {
         val d = value?.toDouble() ?: return "—"
         return when {
-            d > 0 -> "▲ ₹${inrGrouping.format(d.toLong())}"
-            d < 0 -> "▼ ₹${inrGrouping.format(-d.toLong())}"
-            else -> "₹0"
+            isZero(d) -> "₹0"
+            d > 0 -> "▲ ₹${amount(d)}"
+            else -> "▼ ₹${amount(d)}"
         }
     }
 

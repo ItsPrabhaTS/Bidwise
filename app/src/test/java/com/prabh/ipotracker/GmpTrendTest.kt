@@ -92,4 +92,14 @@ class GmpTrendTest {
         assertEquals("₹0", Formatters.rupeesChange(0.0))
         assertEquals("—", Formatters.rupeesChange(null))
     }
+
+    @Test
+    fun `keeps paise, so a half-rupee move is not shown as zero`() {
+        // gmptoday.in publishes medians such as 28.5.
+        assertEquals("▼ ₹0.5", Formatters.rupeesChange(-0.5))
+        assertEquals("+₹28.5", Formatters.rupeesSigned(28.5))
+        assertEquals("-₹5", Formatters.rupeesSigned(-5.0))
+        assertEquals("₹0.5", Formatters.rupees(0.5))
+        assertEquals("₹1,23,456", Formatters.rupees(123456))
+    }
 }
