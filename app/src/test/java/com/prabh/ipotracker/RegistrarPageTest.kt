@@ -98,14 +98,15 @@ class RegistrarPageTest {
     private fun named(registrar: String) = Ipo(symbol = "X", companyName = "X Limited", registrarName = registrar)
 
     @Test
-    fun `CAPTCHA registrars are checked on their page in the app`() = runTest {
-        val lookup = (noClients.resolve(named("MUFG Intime India Private Limited")) as Outcome.Success).data
-        assertTrue(lookup is AllotmentLookup.InApp)
-        assertTrue((lookup as AllotmentLookup.InApp).page.needsCaptcha)
-        assertEquals(Registrar.MUFG_INTIME, lookup.registrar)
+    fun `page-only registrars are checked on their page in the app`() = runTest {
+        val mufg = (noClients.resolve(named("MUFG Intime India Private Limited")) as Outcome.Success).data
+        assertTrue(mufg is AllotmentLookup.InApp)
+        assertEquals(Registrar.MUFG_INTIME, (mufg as AllotmentLookup.InApp).registrar)
+        // MUFG's page shows a CAPTCHA box but no longer checks it.
+        assertFalse(mufg.page.needsCaptcha)
 
-        val purva = (noClients.resolve(named("Purva Sharegistry (India) Pvt Ltd")) as Outcome.Success).data
-        assertFalse((purva as AllotmentLookup.InApp).page.needsCaptcha)
+        val cameo = (noClients.resolve(named("Cameo Corporate Services Limited")) as Outcome.Success).data
+        assertTrue((cameo as AllotmentLookup.InApp).page.needsCaptcha)
     }
 
     @Test

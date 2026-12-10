@@ -298,7 +298,7 @@ private fun AllotmentCard(
             Text(
                 text = "Check every PAN you applied with in one go. KFin, Bigshare and Maashitla " +
                     "are checked directly. For MUFG Intime, Cameo, Skyline, Purva and MAS the app " +
-                    "fills in the registrar's own page for you; MUFG and Cameo ask you to type a CAPTCHA.",
+                    "fills in the registrar's own page for you; only Cameo asks you to type a CAPTCHA.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

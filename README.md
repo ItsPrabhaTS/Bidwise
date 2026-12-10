@@ -38,8 +38,8 @@ IPO data feeds), keeps everything in a local database and works offline from tha
   application.
   - KFin Technologies, Bigshare Services and Maashitla Securities are checked directly.
   - MUFG Intime, Cameo, Skyline, Purva and MAS Services are checked on the registrar's own
-    page, opened inside the app with the issue and PAN filled in. MUFG and Cameo show a
-    CAPTCHA, which you type; the app reads the result and moves to the next PAN.
+    page, opened inside the app, which picks the issue, fills in each PAN, submits and reads
+    the result. Cameo is the one that needs you to type a CAPTCHA.
 - **Calendar** of opening, closing, allotment and listing dates.
 - **Watchlist** with reminders for opening, last day, allotment and listing.
 - **Calculator** for lots, shares, amount needed and expected listing gain.
@@ -131,8 +131,8 @@ app/src/main/java/com/prabh/ipotracker/
 
 - NSE's endpoints and the registrars' status pages are public but undocumented, so a
   redesign on their side can break parsing until the app is updated.
-- MUFG Intime and Cameo protect their status pages with a CAPTCHA. The app fills in
-  everything else, but you type the CAPTCHA for each PAN. The app never tries to solve it.
+- Cameo protects its status page with a CAPTCHA. The app fills in everything else, but you
+  type the CAPTCHA for each PAN. The app never tries to solve it.
 - Integrated Registry has no public allotment page at the moment, so its issues link to
   the registrar's site.
 - The IPO Guru free plan is for non-commercial use.

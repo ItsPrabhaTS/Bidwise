@@ -82,13 +82,15 @@ which reads it in `RegistrarPageMappers.kt`.
 
 | Registrar | Page | CAPTCHA |
 |---|---|---|
-| MUFG Intime | `in.mpms.mufg.com/Initial_Offer/public-issues.html` | Yes, typed by the user |
+| MUFG Intime | `in.mpms.mufg.com/Initial_Offer/public-issues.html` | Shown but not checked; submitted by the app |
 | Cameo | `ipostatus1.cameoindia.com` | Yes, typed by the user |
 | Skyline | `skylinerta.com/ipo.php`, then the PAN form | No, submitted by the app |
 | Purva | `purvashare.com/investor-service/ipo-query` | No, submitted by the app |
 | MAS Services | `masserv.com/opt.asp`, then the issue's PAN search | No, submitted by the app |
 
-The app never tries to solve a CAPTCHA. The page is excluded from Android autofill, so PANs
+If a submitted page shows no result within a few seconds (for example, MUFG turns its
+CAPTCHA check back on), the app asks the user to complete the page. The app never tries to
+solve a CAPTCHA. The page is excluded from Android autofill, so PANs
 typed into it are not saved by an autofill service, and the PAN only ever goes to the
 registrar. If a result can't be read, it stays on screen for the user.
 

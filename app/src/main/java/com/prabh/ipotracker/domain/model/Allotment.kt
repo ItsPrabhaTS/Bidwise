@@ -19,7 +19,8 @@ enum class Registrar(
         displayName = "MUFG Intime",
         portalUrl = "https://in.mpms.mufg.com/Initial_Offer/public-issues.html",
         pattern = Regex("(?i)link\\s*intime|mufg"),
-        inAppPage = InAppPage("https://in.mpms.mufg.com/Initial_Offer/public-issues.html", needsCaptcha = true),
+        // The page shows a CAPTCHA box, but its search no longer checks it.
+        inAppPage = InAppPage("https://in.mpms.mufg.com/Initial_Offer/public-issues.html", needsCaptcha = false),
     ),
     BIGSHARE(
         displayName = "Bigshare Services",

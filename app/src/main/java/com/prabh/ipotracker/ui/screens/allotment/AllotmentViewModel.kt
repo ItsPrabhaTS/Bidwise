@@ -226,6 +226,8 @@ class AllotmentViewModel(
                 phase = PagePhase.WaitingForCaptcha,
                 notice = "The page didn't load as expected. Fill it in yourself, or skip this PAN.",
             )
+            // Submitted, but no answer: the page probably wants something typed after all.
+            "needsInput" -> pageSession.value = page.copy(phase = PagePhase.WaitingForCaptcha)
         }
     }
 

@@ -138,7 +138,9 @@ object RegistrarPageScripts {
 
     private val RUN: Map<Registrar, String> = mapOf(
         // Issue list arrives by AJAX; the result is drawn into #tbl_DetSec, and "no record" comes
-        // as an alert, which the app intercepts.
+        // as an alert, which the app intercepts. The page still shows a CAPTCHA box, but its
+        // search doesn't check it, so the script submits. If no result appears, the user is asked
+        // to complete the page, in case the check is switched back on.
         Registrar.MUFG_INTIME to """
   waitFor(function () {
     var s = document.getElementById('ddlCompany');
@@ -148,14 +150,23 @@ object RegistrarPageScripts {
     if (!option) { report('notListed', {}); return; }
     choose(select, option.value);
     var radio = document.querySelector('input[name="gender"][value="PAN"]');
-    if (radio && !radio.checked) radio.click();
+    if (radio) { radio.checked = true; fire(radio, 'change'); }
+    var mode = document.getElementById('hdnval');
+    if (mode) mode.value = '1';
     setValue(document.getElementById('txtStat'), ctx.pan);
-    focusCaptcha(document.getElementById('txtCaptch'));
     report('ready', { listedAs: option.text });
     watch(function () {
       var t = document.getElementById('tbl_DetSec');
       return visible(t) ? t : null;
     }, function (t) { report('result', snapshot(t)); });
+    var button = document.getElementById('btnsearc');
+    if (button) button.click();
+    setTimeout(function () {
+      if (!visible(document.getElementById('tbl_DetSec'))) {
+        focusCaptcha(document.getElementById('txtCaptch'));
+        report('needsInput', {});
+      }
+    }, 7000);
   });
 """,
         // ASP.NET form: the submit posts back, and the result lands in #divgrid1 or #lblmsg.
