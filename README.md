@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.png" width="120" alt="IPO Tracker logo">
+</p>
+
 # IPO Tracker
 
 An Android app for following Indian IPOs, mainboard and SME, from the day an issue is

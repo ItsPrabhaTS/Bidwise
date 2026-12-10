@@ -3,6 +3,8 @@
     <!-- Mirrors AppColors.LightBackground in ui/theme/Color.kt -->
     <color name="window_background">#F6F7FB</color>
     <color name="splash_background">#F6F7FB</color>
+    <!-- Navy of the launcher icon, behind the logo on the splash screen. -->
+    <color name="launcher_navy">#030D33</color>
 
     <!--
       Tint applied to the notification small icon and title. Matches AppColors.IndigoLight
