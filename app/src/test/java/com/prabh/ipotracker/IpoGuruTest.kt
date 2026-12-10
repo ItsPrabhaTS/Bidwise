@@ -86,8 +86,12 @@ class IpoGuruTest {
         assertEquals(-12.0, parseRupees("-12"))
         assertEquals(-5.0, parseRupees("-₹5"))
         assertEquals(1200.0, parseRupees("1,200"))
+        assertEquals(123456.0, parseRupees("1,23,456"))
+        assertEquals(1234567.0, parseRupees("1,234,567"))
         assertNull(parseRupees("-"))
         assertNull(parseRupees(""))
+        // Seen live in IPO Guru's kostak field: three figures in one string.
+        assertNull(parseRupees("300,900,4000"))
     }
 
     @Test

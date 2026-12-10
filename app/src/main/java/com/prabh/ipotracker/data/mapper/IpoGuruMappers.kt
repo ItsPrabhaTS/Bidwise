@@ -53,14 +53,19 @@ private fun Ipo.isBeforeListing(today: LocalDate): Boolean {
 
 private const val RECENT_CLOSE_DAYS = 10L
 
-/** `"7.5"`, `"₹7.5"`, `"-12"`, `"1,200"`; null for blanks and placeholders such as `"-"`. */
+/**
+ * `"7.5"`, `"₹7.5"`, `"-12"`, `"1,200"`, `"1,23,456"`. Null for blanks, placeholders such as
+ * `"-"`, and anything that isn't one grouped number: IPO Guru sometimes packs several figures
+ * into one field (`"300,900,4000"`), which must not be read as ₹3,00,90,04,000.
+ */
 internal fun parseRupees(raw: String?): Double? {
-    val value = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-    val digits = value.filter { it.isDigit() || it == '.' }
-    if (digits.isEmpty() || digits == ".") return null
-    val magnitude = digits.toDoubleOrNull() ?: return null
-    return if (value.startsWith('-') || value.contains("-₹") || value.contains("₹-")) -magnitude else magnitude
+    val value = raw?.trim()?.replace("₹", "")?.replace(" ", "")?.takeIf { it.isNotEmpty() } ?: return null
+    if (!SINGLE_AMOUNT.matches(value)) return null
+    return value.replace(",", "").toDoubleOrNull()
 }
+
+/** One number, plain or with Western (1,234,567) or Indian (12,34,567) digit grouping. */
+private val SINGLE_AMOUNT = Regex("^-?(\\d+|\\d{1,3}(,\\d{3})+|\\d{1,2}(,\\d{2})*,\\d{3})(\\.\\d+)?$")
 
 /** ISO with an offset, or a local date-time read as IST; null when neither. */
 private fun parseUpdatedAt(raw: String?): Instant? {
