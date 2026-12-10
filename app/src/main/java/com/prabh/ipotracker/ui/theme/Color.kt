@@ -80,6 +80,11 @@ data class SemanticColors(
     val chartSeries: List<Color>,
     val shimmerBase: Color,
     val shimmerHighlight: Color,
+    /** Three-stop hero gradient and its content colour; derived from the active scheme in AppTheme. */
+    val heroStart: Color = Color.Unspecified,
+    val heroMid: Color = Color.Unspecified,
+    val heroEnd: Color = Color.Unspecified,
+    val onHero: Color = Color.Unspecified,
 ) {
     /** Green for a rise, red for a fall, neutral when there is nothing to compare. */
     fun forDelta(value: Double?): Color = when {

@@ -64,6 +64,9 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -84,6 +87,8 @@ import com.prabh.ipotracker.domain.model.SavedPan
 import com.prabh.ipotracker.domain.model.TimelineStage
 import com.prabh.ipotracker.ui.components.EmptyState
 import com.prabh.ipotracker.ui.components.MetricTile
+import com.prabh.ipotracker.ui.components.ProgressRing
+import com.prabh.ipotracker.ui.components.RecessedWell
 import com.prabh.ipotracker.ui.components.SectionHeader
 import com.prabh.ipotracker.ui.components.StatusPill
 import com.prabh.ipotracker.ui.components.SurfaceCard
@@ -577,27 +582,55 @@ private fun PageCheckCard(
     }
 }
 
+/** A ring for allotted-of-checked beside a tray with what the allotment is worth. */
 @Composable
 private fun ResultMetrics(ipo: Ipo, state: AllotmentUiState) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-        MetricTile(
-            label = "Allotted",
-            value = "${state.allottedCount} of ${state.checkedCount}",
-            valueColor = if (state.allottedCount > 0) AppTheme.semantic.gain
-            else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        MetricTile(
-            label = "Shares",
-            value = Formatters.shares(state.sharesAllotted),
-            modifier = Modifier.weight(1f),
-        )
-        val price = ipo.issuePrice ?: ipo.priceBand.upper
-        MetricTile(
-            label = "At issue price",
-            value = price?.let { Formatters.rupees(it * state.sharesAllotted) } ?: "—",
-            modifier = Modifier.weight(1f),
-        )
+    val allotted = state.allottedCount
+    val checked = state.checkedCount
+    val accent = if (allotted > 0) AppTheme.semantic.gain else MaterialTheme.colorScheme.primary
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            ProgressRing(
+                progress = if (checked > 0) allotted.toFloat() / checked else 0f,
+                color = accent,
+                modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = "Allotted $allotted of $checked"
+                },
+            ) {
+                Text(
+                    text = "$allotted/$checked",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = if (allotted > 0) accent else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+            }
+            Text(
+                text = "Allotted",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = Spacing.xs),
+            )
+        }
+
+        RecessedWell(Modifier.weight(1f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                MetricTile(
+                    label = "Shares",
+                    value = Formatters.shares(state.sharesAllotted),
+                    modifier = Modifier.weight(1f),
+                )
+                val price = ipo.issuePrice ?: ipo.priceBand.upper
+                MetricTile(
+                    label = "At issue price",
+                    value = price?.let { Formatters.rupees(it * state.sharesAllotted) } ?: "—",
+                    modifier = Modifier.weight(1.2f),
+                )
+            }
+        }
     }
 }
 

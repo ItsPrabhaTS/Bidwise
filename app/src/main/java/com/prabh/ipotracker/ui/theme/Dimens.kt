@@ -1,7 +1,11 @@
 package com.prabh.ipotracker.ui.theme
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -20,8 +24,12 @@ object Spacing {
     /** Horizontal page inset on a phone. */
     val screenHorizontal: Dp = 16.dp
 
-    /** Clearance so list content is never trapped behind the bottom bar. */
-    val bottomBarClearance: Dp = 96.dp
+    /**
+     * Clearance so the last list item scrolls clear of the floating bottom dock. Content is drawn
+     * edge to edge, so the system navigation bar's height is added on top.
+     */
+    val bottomBarClearance: Dp
+        @Composable get() = 110.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 }
 
 object Radii {
@@ -30,6 +38,15 @@ object Radii {
     val lg: Dp = 18.dp
     val xl: Dp = 24.dp
     val pill: Dp = 999.dp
+
+    /** Primary cards. */
+    val card: Dp = 22.dp
+
+    /** Recessed wells inside a card: KPI trays, footers. */
+    val well: Dp = 14.dp
+
+    /** Bottom corners of the home hero banner. */
+    val hero: Dp = 36.dp
 }
 
 object Elevations {
@@ -37,12 +54,21 @@ object Elevations {
     val card: Dp = 1.dp
     val raised: Dp = 3.dp
     val sheet: Dp = 8.dp
+
+    /** Soft shadow under primary cards; depth comes mostly from the hairline. */
+    val cardShadow: Dp = 6.dp
+
+    /** The hero's overlapping search pill. */
+    val pill: Dp = 12.dp
+
+    /** The floating bottom dock. */
+    val dock: Dp = 16.dp
 }
 
 object Sizes {
     /** Android's minimum touch target. */
     val minTouchTarget: Dp = 48.dp
-    val logo: Dp = 44.dp
+    val logo: Dp = 46.dp
     val logoLarge: Dp = 56.dp
     val iconSm: Dp = 16.dp
     val iconMd: Dp = 20.dp

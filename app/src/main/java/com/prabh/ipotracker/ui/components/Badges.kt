@@ -16,10 +16,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.prabh.ipotracker.core.util.Formatters
@@ -76,21 +79,37 @@ fun BoardBadge(board: IpoBoard, modifier: Modifier = Modifier) {
     )
 }
 
-/** Company avatar. */
+/**
+ * Company avatar: an asymmetric squircle (one tight corner) with a two-tone wash of the company's
+ * tint and a shadow in the same hue.
+ */
 @Composable
 fun CompanyLogo(
     companyName: String,
     modifier: Modifier = Modifier,
     logoUrl: String? = null,
-    size: androidx.compose.ui.unit.Dp = Sizes.logo,
+    size: Dp = Sizes.logo,
 ) {
     val palette = AppTheme.semantic.chartSeries
     val tint = palette[(companyName.hashCode().mod(palette.size))]
+    val compact = size < 40.dp
+    val round = if (compact) 12.dp else 16.dp
+    val tight = if (compact) 4.dp else 5.dp
+    val shape = RoundedCornerShape(topStart = round, topEnd = round, bottomEnd = tight, bottomStart = round)
+    val wash = Brush.linearGradient(listOf(tint.copy(alpha = 0.24f), tint.copy(alpha = 0.08f)))
 
     Box(
         modifier = modifier
             .size(size)
-            .background(tint.copy(alpha = 0.14f), RoundedCornerShape(Radii.md)),
+            .shadow(
+                elevation = if (compact) 3.dp else 6.dp,
+                shape = shape,
+                ambientColor = tint.copy(alpha = 0.30f),
+                spotColor = tint.copy(alpha = 0.40f),
+            )
+            // Opaque base first: a translucent wash alone would let the shadow show through.
+            .background(MaterialTheme.colorScheme.surface)
+            .background(wash),
         contentAlignment = Alignment.Center,
     ) {
         if (!logoUrl.isNullOrBlank()) {

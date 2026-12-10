@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -98,25 +99,25 @@ fun IpoCard(
                 }
             }
 
-            HairlineDivider()
-
             // --- Terms ----------------------------------------------------
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-                MetricTile(
-                    label = "Price band",
-                    value = Formatters.priceBand(ipo.priceBand.min, ipo.priceBand.max),
-                    modifier = Modifier.weight(1.2f),
-                )
-                MetricTile(
-                    label = "Lot size",
-                    value = ipo.lotSize?.toString() ?: "—",
-                    modifier = Modifier.weight(0.8f),
-                )
-                MetricTile(
-                    label = "Min. amount",
-                    value = ipo.minimumInvestment?.let { Formatters.rupees(it) } ?: "—",
-                    modifier = Modifier.weight(1f),
-                )
+            RecessedWell {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    MetricTile(
+                        label = "Price band",
+                        value = Formatters.priceBand(ipo.priceBand.min, ipo.priceBand.max),
+                        modifier = Modifier.weight(1.2f),
+                    )
+                    MetricTile(
+                        label = "Lot size",
+                        value = ipo.lotSize?.toString() ?: "—",
+                        modifier = Modifier.weight(0.8f),
+                    )
+                    MetricTile(
+                        label = "Min. amount",
+                        value = ipo.minimumInvestment?.let { Formatters.rupees(it) } ?: "—",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
 
             // --- Grey market, only when a provider actually supplied it ----
@@ -132,9 +133,15 @@ fun IpoCard(
             // --- Timing ---------------------------------------------------
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Icon(
+                    imageVector = Icons.Rounded.Event,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(Sizes.iconSm),
+                )
                 Text(
                     text = scheduleLabel(ipo),
                     style = MaterialTheme.typography.bodySmall,
@@ -144,10 +151,11 @@ fun IpoCard(
                     modifier = Modifier.weight(1f),
                 )
                 urgencyLabel(ipo)?.let { (text, isUrgent) ->
-                    Text(
+                    StatusPill(
                         text = text,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (isUrgent) semantic.warning else MaterialTheme.colorScheme.primary,
+                        containerColor = if (isUrgent) semantic.warningContainer
+                        else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        contentColor = if (isUrgent) semantic.warning else MaterialTheme.colorScheme.primary,
                     )
                 }
             }
