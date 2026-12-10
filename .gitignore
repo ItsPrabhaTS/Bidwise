@@ -1,0 +1,18 @@
+*.iml
+.gradle
+.kotlin/
+/build
+/captures
+.externalNativeBuild
+.cxx
+.DS_Store
+
+# Machine-specific settings and secrets
+local.properties
+/.idea
+/.vscode
+
+# Build outputs
+*.apk
+*.aab
+/app/release

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mirrors AppColors.LightBackground in ui/theme/Color.kt -->
+    <color name="window_background">#F6F7FB</color>
+    <color name="splash_background">#F6F7FB</color>
+
+    <!--
+      Tint applied to the notification small icon and title. Matches AppColors.IndigoLight
+      so a reminder in the shade is recognisably from this app. Deliberately not a
+      night-qualified colour: the system draws notifications on its own surface, so this
+      must stay legible in both themes.
+    -->
+    <color name="notification_accent">#4B57E8</color>
+</resources>

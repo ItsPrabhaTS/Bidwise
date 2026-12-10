@@ -1,0 +1,83 @@
+# Data sources
+
+All requests go straight from the phone to these sources. None of them need an account
+except IPO Guru, which is optional.
+
+## NSE India
+
+The exchange's website loads its IPO data from JSON endpoints, and the app calls the same
+ones.
+
+| Endpoint | Provides |
+|---|---|
+| `/api/ipo-current-issue` | Open issues and headline subscription |
+| `/api/all-upcoming-issues?category=ipo` / `sme` | Upcoming issues |
+| `/api/public-past-issues` | Closed and listed issues, final price, listing date |
+| `/api/ipo-detail?symbol=&series=` | Issue terms, registrar, lead managers, filings, demand curve |
+| `/api/ipo-active-category?symbol=` | Subscription by investor category |
+
+Things the client has to handle (`data/remote/nse/NseApi.kt`):
+
+- The JSON endpoints expect the session cookies a normal page visit sets, so the client loads
+  a page first and re-does that when the session expires.
+- An endpoint that normally returns a list returns `{}` when there is nothing to show, and
+  numbers come as `"9193800"` or `"1.4352274E7"` depending on the endpoint. All fields are
+  read as strings and converted in the mappers.
+- Issue terms are written as prose (`"Rs. 120 to Rs. 127 per Equity Share"`), so
+  `NseIssueInfoParser` has a small extraction rule per field.
+
+## FinAPI
+
+`https://finapi.upvaly.com/api/ipo` returns every live, upcoming and recent issue in one
+response. The free tier provides name, type, price range, lot size and the published
+schedule. The app uses it for:
+
+- BSE SME issues, which NSE doesn't list
+- published allotment, refund and share credit dates (used instead of estimates)
+- lot sizes before NSE's issue details have loaded
+
+FinAPI sometimes uses a different symbol from NSE for the same issue. Those rows are matched
+by name and bidding dates and stored under NSE's symbol.
+
+## GMP
+
+### IPO Guru (recommended)
+
+`GET https://www.ipoguru.in/api/v2/gmp` with an `X-API-KEY` header returns GMP for every
+open and upcoming issue, mainboard and SME. The free plan allows 10 requests a day for
+non-commercial use, so the app fetches it at most every 3 hours. The response has no
+exchange symbol or dates, so entries are matched by company name against issues that haven't
+listed yet. IPO Guru is credited, with a link, next to its figures.
+
+### gmptoday.in (fallback)
+
+`https://gmptoday.in/api/gmp.json` is free and needs no key (CC BY 4.0, credited in the
+app), but it is a sample: only the few issues with the strongest grey market signal. It is
+used when no IPO Guru key is configured.
+
+Both feeds only give the current premium, so the app stores one reading per issue per day
+and draws the trend from its own history.
+
+## Registrars (allotment status)
+
+Allotment is published by the registrar that ran the issue. The app checks a registrar
+directly only when its status page uses a plain request with no CAPTCHA, and sends the same
+request the page itself sends.
+
+| Registrar | Issue list | PAN lookup |
+|---|---|---|
+| KFin Technologies | Compiled into the status page's JS bundle | `GET .../api/query?type=pan`, PAN in a header |
+| Bigshare Services | Dropdown in the status page HTML | `POST Data.aspx/FetchIpodetails` |
+| Maashitla Securities | `GET api.maashitla.com/api/company-directory` | `GET .../check/{slug}?pan=` |
+
+MUFG Intime and Cameo use a CAPTCHA, Skyline and Purva need a session token, and MAS
+Services, Integrated and others are not supported yet. For these the app opens the
+registrar's status page and keeps the PANs one tap away.
+
+Lookups go one PAN at a time with a gap of at least 1.5 seconds per registrar, and retry once
+when the registrar asks to slow down.
+
+## Google News RSS
+
+Company headlines come from Google News search RSS, parsed on the device. Its terms allow
+personal, non-commercial use.

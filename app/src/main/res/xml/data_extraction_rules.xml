@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+   Backup and transfer rules for Android 12 and newer.
+   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- Saved PANs never go to cloud backup; see PanRepositoryImpl. -->
+        <exclude domain="file" path="datastore/saved_pans.preferences_pb" />
+    </cloud-backup>
+    <!--
+       Device-to-device transfer is left at its default, so saved PANs move to a new phone
+       over a direct cable or Wi-Fi transfer, without passing through the cloud.
+    -->
+</data-extraction-rules>

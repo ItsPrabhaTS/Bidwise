@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+   Auto Backup rules for Android 11 and lower. Android 12+ reads data_extraction_rules.xml.
+   See https://developer.android.com/guide/topics/data/autobackup
+-->
+<full-backup-content>
+    <!-- Saved PANs stay on this device; see PanRepositoryImpl. -->
+    <exclude domain="file" path="datastore/saved_pans.preferences_pb" />
+</full-backup-content>

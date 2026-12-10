@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">IPO Tracker</string>
+
+    <!-- Notification channels -->
+    <string name="channel_ipo_lifecycle_name">IPO milestones</string>
+    <string name="channel_ipo_lifecycle_desc">Opening, closing, allotment and listing reminders for IPOs you follow.</string>
+    <string name="channel_watchlist_name">Watchlist updates</string>
+    <string name="channel_watchlist_desc">Subscription and status changes for IPOs on your watchlist.</string>
+</resources>
