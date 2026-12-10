@@ -3,7 +3,6 @@ package com.prabh.ipotracker.ui.screens.home
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -195,7 +194,8 @@ fun HomeScreen(
                 else -> {
                     // Runs once each time the list replaces the skeleton or an empty state.
                     val entrance = remember { MutableTransitionState(false) }.apply { targetState = true }
-                    AnimatedVisibility(
+                    // Qualified so the enclosing Column's ColumnScope overload isn't picked.
+                    androidx.compose.animation.AnimatedVisibility(
                         visibleState = entrance,
                         enter = fadeIn(tween(ENTRANCE_MS)) +
                             slideInVertically(tween(ENTRANCE_MS)) { it / 6 },

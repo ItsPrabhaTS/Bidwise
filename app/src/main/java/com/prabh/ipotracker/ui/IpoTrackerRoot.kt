@@ -1,7 +1,6 @@
 package com.prabh.ipotracker.ui
 
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -108,7 +107,8 @@ fun IpoTrackerRoot(
                     IpoNavHost(navController = navController)
 
                     // The dock floats over content; lists reserve Spacing.bottomBarClearance for it.
-                    AnimatedVisibility(
+                    // Qualified so the enclosing Row's RowScope overload isn't picked.
+                    androidx.compose.animation.AnimatedVisibility(
                         visible = !useRail && showNavigation,
                         modifier = Modifier.align(Alignment.BottomCenter),
                         enter = slideInVertically(tween(MotionTokens.MEDIUM_MS)) { it } +
