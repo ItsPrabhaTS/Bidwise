@@ -12,6 +12,10 @@ local.properties
 /.idea
 /.vscode
 
+# Signing keys never belong in the repository
+*.jks
+*.keystore
+
 # Build outputs
 *.apk
 *.aab

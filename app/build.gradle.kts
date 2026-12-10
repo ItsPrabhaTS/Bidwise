@@ -68,8 +68,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Keeps `assembleRelease` runnable straight after cloning. Swap in a real
-            // signing config before you publish.
+            // A published APK must not carry the developer's key: anyone could extract it, and
+            // every install would share one free quota. Users paste their own in Settings.
+            buildConfigField("String", "IPOGURU_API_KEY", "\"\"")
+            // Keeps `assembleRelease` runnable straight after cloning. Published APKs are signed
+            // with the release keystore via Build > Generate Signed App Bundle or APK, which
+            // overrides this.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

@@ -23,6 +23,12 @@ interface GmpProvider {
     /** Set for a source with a daily request quota. */
     val minFetchInterval: Duration? get() = null
 
+    /**
+     * Identifies this provider's sync record. Differs per API key, so a newly pasted key isn't
+     * held back by the quota window of the one before it.
+     */
+    val syncKey: String get() = name
+
     /** Returns every reading the provider has for this issue, oldest first. */
     suspend fun fetch(symbol: String, companyName: String): Outcome<List<GmpQuote>>
 

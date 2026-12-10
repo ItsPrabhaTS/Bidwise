@@ -16,7 +16,7 @@
 -keepclassmembers class com.prabh.ipotracker.** {
     *** Companion;
 }
--dontnotewarnings kotlinx.serialization.**
+-dontnote kotlinx.serialization.**
 
 # --- Ktor / OkHttp ---------------------------------------------------------
 -dontwarn org.slf4j.**
@@ -24,6 +24,9 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 -keepclassmembers class io.ktor.** { volatile <fields>; }
+# JVM-only debug hooks Ktor references; absent on Android.
+-dontwarn java.lang.management.ManagementFactory
+-dontwarn java.lang.management.RuntimeMXBean
 
 # --- Room ------------------------------------------------------------------
 -keep class * extends androidx.room.RoomDatabase { <init>(); }

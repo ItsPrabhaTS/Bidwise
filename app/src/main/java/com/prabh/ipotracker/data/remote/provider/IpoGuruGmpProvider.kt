@@ -45,6 +45,9 @@ class IpoGuruGmpProvider(
 
     override val minFetchInterval: Duration = AppConfig.IpoGuru.MIN_FETCH_INTERVAL
 
+    // A hash, not the key: the sync table is not the place for a secret.
+    override val syncKey: String = "$name:${apiKey.hashCode().toUInt().toString(16)}"
+
     override suspend fun fetchAll(): Outcome<List<GmpQuote>> =
         download().flatMap { response ->
             if (response.data == null) {
@@ -67,8 +70,7 @@ class IpoGuruGmpProvider(
             401, 403 -> Outcome.failure(
                 AppError.ProviderUnavailable(
                     providerName = "Grey Market Premium",
-                    reason = "IPO Guru did not accept the API key. Check ipoguru.apiKey in " +
-                        "local.properties.",
+                    reason = "IPO Guru did not accept the API key. Check the key in Settings.",
                 ),
             )
             429 -> Outcome.failure(

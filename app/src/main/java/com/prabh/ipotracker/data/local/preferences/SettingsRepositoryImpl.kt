@@ -35,6 +35,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
         val NOTIFY_ALLOTMENT = booleanPreferencesKey("notify_allotment")
         val NOTIFY_LISTING = booleanPreferencesKey("notify_listing")
         val SHOW_SME = booleanPreferencesKey("show_sme")
+        val IPOGURU_API_KEY = stringPreferencesKey("ipoguru_api_key")
     }
 
     override val settings: Flow<AppSettings> = context.settingsDataStore.data
@@ -57,6 +58,8 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             prefs[Keys.NOTIFY_ALLOTMENT] = updated.notifyAllotment
             prefs[Keys.NOTIFY_LISTING] = updated.notifyListing
             prefs[Keys.SHOW_SME] = updated.showSmeIssues
+            val apiKey = updated.ipoGuruApiKey.trim()
+            if (apiKey.isEmpty()) prefs.remove(Keys.IPOGURU_API_KEY) else prefs[Keys.IPOGURU_API_KEY] = apiKey
         }
     }
 
@@ -75,6 +78,7 @@ class SettingsRepositoryImpl(private val context: Context) : SettingsRepository 
             notifyAllotment = this[Keys.NOTIFY_ALLOTMENT] ?: defaults.notifyAllotment,
             notifyListing = this[Keys.NOTIFY_LISTING] ?: defaults.notifyListing,
             showSmeIssues = this[Keys.SHOW_SME] ?: defaults.showSmeIssues,
+            ipoGuruApiKey = this[Keys.IPOGURU_API_KEY] ?: defaults.ipoGuruApiKey,
         )
     }
 }

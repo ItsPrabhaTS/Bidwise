@@ -54,8 +54,14 @@ object AppConfig {
         const val SITE_URL = "https://www.ipoguru.in/"
         const val SOURCE = "IPO Guru"
 
-        val apiKey: String get() = BuildConfig.IPOGURU_API_KEY
-        val isConfigured: Boolean get() = apiKey.isNotBlank()
+        /** Free key sign-up. */
+        const val KEY_URL = "https://www.ipoguru.in/ipo-gmp-details-developer-api"
+
+        /**
+         * From local.properties, for the developer's own debug builds. Release builds blank it, so
+         * a published APK carries no key; users paste their own in Settings.
+         */
+        val bundledApiKey: String get() = BuildConfig.IPOGURU_API_KEY
 
         /** At most 8 requests a day, inside the free plan's 10. */
         val MIN_FETCH_INTERVAL: Duration = 3.hours

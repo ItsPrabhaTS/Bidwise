@@ -59,6 +59,8 @@ data class AppSettings(
     val notifyAllotment: Boolean = true,
     val notifyListing: Boolean = true,
     val showSmeIssues: Boolean = true,
+    /** The user's own IPO Guru key; blank means the free gmptoday.in sample. */
+    val ipoGuruApiKey: String = "",
 )
 
 interface SettingsRepository {

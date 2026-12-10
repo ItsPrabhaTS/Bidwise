@@ -22,6 +22,9 @@ interface GmpRepository {
     /** What the provider covers, for the empty state of an issue it has no reading for. */
     val coverageNote: String?
 
+    /** The active provider's name, updated when the user saves or removes an API key. */
+    fun observeProviderName(): Flow<String>
+
     fun observeLatest(symbol: String): Flow<GmpQuote?>
 
     /** Readings over time, oldest first, for the historical GMP chart. */

@@ -22,9 +22,18 @@ IPO data feeds), keeps everything in a local database and works offline from tha
   <img src="docs/screenshots/calculator.png" width="230" alt="Application calculator">
 </p>
 
+## Download
+
+Get the latest APK from [Releases](https://github.com/ItsPrabhaTS/Bidwise/releases/latest).
+It runs on Android 7.0 or newer. Android asks once for permission to install apps from your
+browser or file manager.
+
+For GMP on every open and upcoming issue, paste a free IPO Guru API key in **Settings >
+Grey market premium** (see [below](#gmp-for-every-issue-optional)).
+
 ## Features
 
-- **IPO list** with tabs for All, GMP, Upcoming, Open, Closing today, Allotment, Listing
+- **IPO list** with filters for All, GMP, Upcoming, Open, Closing today, Allotment, Listing
   today, Listed, SME and Mainboard, plus search, filters and seven sort orders. Each card
   shows price band, lot size, minimum amount, subscription, GMP and a countdown.
 - **Refreshes on its own.** The list checks for new data every few minutes while it is on
@@ -86,14 +95,23 @@ setup is needed for the app to work.
 
 Without a key, GMP comes from gmptoday.in's free feed, which only covers its top few
 issues. For GMP on every open and upcoming issue, get a free API key from
-[IPO Guru](https://www.ipoguru.in/ipo-gmp-details-developer-api) and add it to
-`local.properties` in the project root (this file is not committed):
+[IPO Guru](https://www.ipoguru.in/ipo-gmp-details-developer-api) and paste it in
+**Settings > Grey market premium**. The key stays on your phone.
+
+The free plan allows 10 requests a day, so the app reads it at most once every 3 hours.
+
+For your own debug builds you can put the key in `local.properties` instead (this file is
+not committed). Release builds always leave it out, so a published APK never carries one:
 
 ```properties
 ipoguru.apiKey=YOUR_KEY
 ```
 
-The free plan allows 10 requests a day, so the app reads it at most once every 3 hours.
+### Release builds
+
+Published APKs are signed with a release keystore through **Build > Generate Signed App
+Bundle or APK** in Android Studio. The keystore and its passwords are kept out of the
+repository.
 
 ### Tests
 

@@ -64,6 +64,13 @@ GMP providers implement `GmpProvider`:
   set.
 - `HttpGmpProvider`: any licensed feed configured in `local.properties`.
 
+`GmpSource` picks the provider at fetch time rather than at start-up: IPO Guru when the user
+has saved a key in Settings (or a debug build has one in `local.properties`), gmptoday.in
+otherwise. The repository resolves it once per refresh, so the quota check and the request
+always concern the same provider. Quota records are kept per key, so a newly pasted key
+isn't held back by the previous one's window. Release builds blank the bundled key, so a
+published APK never carries one.
+
 Neither feed carries an exchange symbol, so entries are matched to stored issues by name
 (and dates where available). Readings are stored one per issue per day in `gmp_quotes`, and
 the trend chart is built from that history.

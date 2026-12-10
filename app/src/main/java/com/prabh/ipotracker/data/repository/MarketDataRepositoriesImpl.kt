@@ -16,6 +16,7 @@ import com.prabh.ipotracker.data.mapper.toEntity
 import com.prabh.ipotracker.data.remote.provider.CompanyProfileProvider
 import com.prabh.ipotracker.data.remote.provider.FinancialsProvider
 import com.prabh.ipotracker.data.remote.provider.GmpProvider
+import com.prabh.ipotracker.data.remote.provider.GmpSource
 import com.prabh.ipotracker.data.remote.provider.NewsProvider
 import com.prabh.ipotracker.domain.model.CompanyProfile
 import com.prabh.ipotracker.domain.model.Financials
@@ -27,27 +28,31 @@ import com.prabh.ipotracker.domain.repository.FinancialsRepository
 import com.prabh.ipotracker.domain.repository.GmpRepository
 import com.prabh.ipotracker.domain.repository.NewsRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import kotlin.time.Duration
 
-/** GMP, backed by whatever provider is configured. */
+/** GMP, backed by whichever provider [source] currently selects. */
 class GmpRepositoryImpl(
-    private val provider: GmpProvider,
+    private val source: GmpSource,
     private val dao: GmpDao,
     private val networkMonitor: NetworkMonitor,
     private val syncMetadataDao: SyncMetadataDao,
 ) : GmpRepository {
 
-    override val isProviderConfigured: Boolean get() = provider.isConfigured
+    override val isProviderConfigured: Boolean get() = source.current.isConfigured
 
-    override val providerName: String get() = provider.name
+    override val providerName: String get() = source.current.name
 
-    override val providerUrl: String? get() = provider.attributionUrl
+    override val providerUrl: String? get() = source.current.attributionUrl
 
-    override val coverageNote: String? get() = provider.coverageNote
+    override val coverageNote: String? get() = source.current.coverageNote
+
+    override fun observeProviderName(): Flow<String> =
+        source.changes.map { it.name }.distinctUntilChanged()
 
     override fun observeLatest(symbol: String): Flow<GmpQuote?> =
         dao.observeLatest(symbol).map { it?.toDomain() }
@@ -67,19 +72,22 @@ class GmpRepositoryImpl(
     private val refreshAllMutex = Mutex()
 
     override suspend fun refreshAll(force: Boolean): Outcome<Unit> = refreshAllMutex.withLock {
+        // Resolved once, so the quota check and the request concern the same provider.
+        val provider = source.resolve()
         if (!provider.isConfigured) return@withLock Outcome.success(Unit)
+        val keyAll = keyAllFor(provider)
 
         val quotaInterval = provider.minFetchInterval
         if (quotaInterval != null) {
             // A daily quota is not reset by pulling to refresh, so neither is this.
-            if (attemptedWithin(quotaInterval)) return@withLock Outcome.success(Unit)
-        } else if (!force && isAllFresh()) {
+            if (attemptedWithin(keyAll, quotaInterval)) return@withLock Outcome.success(Unit)
+        } else if (!force && isAllFresh(keyAll)) {
             return@withLock Outcome.success(Unit)
         }
         if (!networkMonitor.isCurrentlyOnline()) return@withLock Outcome.failure(AppError.Offline)
 
         // Before the call: a request that fails still spends quota.
-        if (quotaInterval != null) recordAttempt()
+        if (quotaInterval != null) recordAttempt(keyAll)
 
         // Same upsert-by-day as a single refresh: today's reading is replaced, earlier days are
         // backfilled, and days the source has since dropped are kept.
@@ -97,18 +105,18 @@ class GmpRepositoryImpl(
         }
     }
 
-    private suspend fun isAllFresh(): Boolean {
+    private suspend fun isAllFresh(keyAll: String): Boolean {
         val lastSuccess = syncMetadataDao.get(keyAll)?.lastSuccessAt ?: return false
         return System.currentTimeMillis() - lastSuccess < AppConfig.Cache.GMP.inWholeMilliseconds
     }
 
     /** Stored, not in memory: restarting the app must not hand out a fresh quota. */
-    private suspend fun attemptedWithin(interval: Duration): Boolean {
+    private suspend fun attemptedWithin(keyAll: String, interval: Duration): Boolean {
         val lastAttempt = syncMetadataDao.get(keyAll)?.lastSyncedAt ?: return false
         return System.currentTimeMillis() - lastAttempt < interval.inWholeMilliseconds
     }
 
-    private suspend fun recordAttempt() {
+    private suspend fun recordAttempt(keyAll: String) {
         val previous = syncMetadataDao.get(keyAll)
         syncMetadataDao.upsert(
             SyncMetadataEntity(
@@ -121,12 +129,13 @@ class GmpRepositoryImpl(
     }
 
     /**
-     * Per provider, so a refresh by a previous provider is not mistaken for a fresh one by this one
-     * - otherwise switching source leaves the cards empty until the window lapses.
+     * Per provider (and per key), so a refresh by a previous provider is not mistaken for a fresh
+     * one by this one - otherwise switching source leaves the cards empty until the window lapses.
      */
-    private val keyAll: String get() = "$KEY_ALL:${provider.name}"
+    private fun keyAllFor(provider: GmpProvider): String = "$KEY_ALL:${provider.syncKey}"
 
     override suspend fun refresh(symbol: String, force: Boolean): Outcome<Unit> {
+        val provider = source.resolve()
         if (!provider.isConfigured) {
             return provider.fetch(symbol, symbol).map { }
         }

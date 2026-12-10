@@ -14,8 +14,10 @@ import com.prabh.ipotracker.data.remote.news.GoogleNewsRssProvider
 import com.prabh.ipotracker.data.remote.nse.NseApi
 import com.prabh.ipotracker.data.remote.provider.CompanyProfileProvider
 import com.prabh.ipotracker.data.remote.provider.FinancialsProvider
-import com.prabh.ipotracker.data.remote.provider.GmpProvider
+import com.prabh.ipotracker.data.remote.provider.FixedGmpSource
+import com.prabh.ipotracker.data.remote.provider.GmpSource
 import com.prabh.ipotracker.data.remote.provider.GmpTodayProvider
+import com.prabh.ipotracker.data.remote.provider.KeyedGmpSource
 import com.prabh.ipotracker.data.remote.provider.HttpCompanyProfileProvider
 import com.prabh.ipotracker.data.remote.provider.HttpFinancialsProvider
 import com.prabh.ipotracker.data.remote.provider.HttpGmpProvider
@@ -57,6 +59,8 @@ import com.prabh.ipotracker.ui.screens.home.HomeViewModel
 import com.prabh.ipotracker.ui.screens.search.SearchViewModel
 import com.prabh.ipotracker.ui.screens.settings.SettingsViewModel
 import com.prabh.ipotracker.ui.screens.watchlist.WatchlistViewModel
+import io.ktor.client.HttpClient
+import kotlinx.coroutines.flow.map
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.core.qualifier.named
@@ -108,16 +112,20 @@ val coreModule = module {
 /** Data-source selection. */
 val providerModule = module {
 
-    // A developer-supplied licensed feed always wins.
-    single<GmpProvider> {
-        when {
-            AppConfig.GmpProvider.isConfigured -> HttpGmpProvider(get())
-            AppConfig.IpoGuru.isConfigured -> IpoGuruGmpProvider(
-                client = get(),
-                apiKey = AppConfig.IpoGuru.apiKey,
-                issues = get<IpoRepository>().observeAll(),
+    // A developer-supplied licensed feed always wins. Otherwise IPO Guru with the user's key,
+    // falling back to gmptoday.in's free sample.
+    single<GmpSource> {
+        if (AppConfig.GmpProvider.isConfigured) {
+            FixedGmpSource(HttpGmpProvider(get()))
+        } else {
+            val client = get<HttpClient>()
+            val issues = get<IpoRepository>().observeAll()
+            KeyedGmpSource(
+                savedKey = get<SettingsRepository>().settings.map { it.ipoGuruApiKey },
+                bundledKey = AppConfig.IpoGuru.bundledApiKey,
+                fallback = GmpTodayProvider(client = client, issues = issues),
+                ipoGuru = { key -> IpoGuruGmpProvider(client = client, apiKey = key, issues = issues) },
             )
-            else -> GmpTodayProvider(client = get(), issues = get<IpoRepository>().observeAll())
         }
     }
 
