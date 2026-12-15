@@ -160,6 +160,16 @@ app/src/main/java/com/prabh/ipotracker/
 Inter typeface by Rasmus Andersson, under the SIL Open Font License 1.1. GMP figures from
 IPO Guru and gmptoday.in, as credited in the app.
 
+## License
+
+Copyright (c) 2026 Prabhat.
+
+The source is published so you can read it, under the
+[PolyForm Strict License 1.0.0](LICENSE.md). You may install and use the app, and study
+the code, for personal and other noncommercial purposes. You may not copy it into another
+project, modify it, redistribute it or use it commercially without my written permission.
+The Bidwise name and logo are not covered by the license.
+
 ## Disclaimer
 
 For information only, not investment advice. Grey market premiums are unofficial and
